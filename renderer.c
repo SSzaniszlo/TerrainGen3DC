@@ -24,20 +24,29 @@ vec3 project(vec3 point, camera *cam) {
     return (vec3) {projectedX, projectedY, dz};
 }
 
+
+void drawTriangle(SDL_Renderer *r, vec3 p0, vec3 p1, vec3 p2) {
+    SDL_RenderDrawLineF(r, p0.x, p0.y, p1.x, p1.y);
+    SDL_RenderDrawLineF(r, p1.x, p1.y, p2.x, p2.y);
+    SDL_RenderDrawLineF(r, p2.x, p2.y, p0.x, p0.y);
+}
+
+
 void render(camera *cam, terrain *t, SDL_Renderer *r) {
     SDL_SetRenderDrawColor(r,0,0,0,0xff);
     SDL_RenderClear(r);
 
     SDL_SetRenderDrawColor(r,0xff,0xff,0xff,0xff);
 
+    //int divideFactor = t->width;
 
-    for (int w = 0; w < t->width; w++) {
-        for (int l = 0; l < t->length; l++) {
-            double (*heightGrid)[l] = (double (*)[l]) t->heightMap;
-            vec3 point = (vec3) {(double) w, heightGrid[w][l] ,(double) l};
+    for (int w = 0; w < t->width; w+= 1) {
+        for (int l = 0; l < t->length; l+= 1) {
+            double (*heightGrid)[t->length] = (double (*)[t->length]) t->heightMap;
+            vec3 point = (vec3) {(double) w, heightGrid[w][l], (double) l};
             vec3 proj = project(point, cam);
             
-            if (proj.z >= 0) SDL_RenderDrawPoint(r,proj.x, proj.y);
+            if (proj.z > 0) SDL_RenderDrawPointF(r,proj.x, proj.y);
         }
     }
 
@@ -71,7 +80,7 @@ void init(display d, SDL_Window **w, SDL_Renderer **r) {
 
 }
 
-void processInput(double deltaTime, camera *cam) {
+void processInput(double deltaTime, camera *cam, terrain *t) {
     const Uint8 *keyState = SDL_GetKeyboardState(0);
 
     if (keyState[SDL_SCANCODE_W]) {
@@ -114,6 +123,13 @@ void processInput(double deltaTime, camera *cam) {
         cam->ori.x += deltaTime * 0.5f;
     }
 
+    if (keyState[SDL_SCANCODE_SPACE]) {
+        
+        
+        free(t->heightMap);
+        t = generateTerrain(255,255,50,0.01f);
+    }
+
 
 }
 
@@ -127,7 +143,7 @@ void startRenderer(display d, camera *cam, terrain *t) {
     bool run = true;
     while (run) {
 
-        printf("Cam pos: %f %f %f Orientation: %f %f %f\n", cam->pos.x,cam->pos.y,cam->pos.z, cam->ori.x,cam->ori.y,cam->ori.z);
+        //printf("Cam pos: %f %f %f Orientation: %f %f %f\n", cam->pos.x,cam->pos.y,cam->pos.z, cam->ori.x,cam->ori.y,cam->ori.z);
         
         while (!SDL_TICKS_PASSED(SDL_GetTicks(), ticksCount + 16));
         
@@ -139,7 +155,7 @@ void startRenderer(display d, camera *cam, terrain *t) {
             if (event.type == SDL_QUIT) run = false;
         }
 
-        processInput(deltaTime, cam);
+        processInput(deltaTime, cam, t);
         render(cam, t, renderer);
 
     }

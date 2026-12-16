@@ -8,4 +8,14 @@ typedef struct vec3 {
 typedef struct vec2 {
     float x,y;
 } vec2;
+
+typedef struct tri {
+    vec3 p0,p1,p2;
+} tri;
+
+typedef struct mesh {
+    int size;
+    tri *tris;
+} mesh;
+
 #endif

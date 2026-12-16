@@ -66,11 +66,15 @@ void fillHeightMap(terrain *t, vec2 gradients[t->width][t->length]) {
     for (int w = 0; w < t->width; w++) {
         for (int l = 0; l < t->length; l++) {
             vec2 point = (vec2) {(double)w * t->scaleFactor, (double) l *t->scaleFactor};
-            double (*heightGrid)[t->length] = (double (*)[l]) t->heightMap;
+            double (*heightGrid)[t->length] = (double (*)[t->length]) t->heightMap;
             heightGrid[w][l] = perlin(t,gradients,point) * (double) t->height;
-            printf("%f\n", t->heightMap[(w * t->width) + l]);
+            //printf("%f\n", heightGrid[w][l]);
         }
     }
+}
+
+void createMesh(terrain *t) {
+    double (*heightGrid)[t->length] = (double (*)[t->length]) t->heightMap;
 }
 
 
@@ -82,6 +86,7 @@ terrain *generateTerrain(int width, int length, int height, double scaleFactor) 
     vec2 (*gradients)[length] = malloc(sizeof(vec2) * width * length);
     randomGradients(t, gradients);
     fillHeightMap(t, gradients);
+    createMesh(t);
     free(gradients);
     
     return t;

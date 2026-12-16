@@ -9,4 +9,5 @@ typedef struct terrain {
 } terrain;
 
 terrain *generateTerrain(int width, int length, int height, double scaleFactor);
+void freeTerrain(terrain *t);
 #endif
