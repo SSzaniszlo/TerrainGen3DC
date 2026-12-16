@@ -5,7 +5,7 @@
 typedef struct terrain {
     int width,length,height;
     double scaleFactor;
-    double *heightMap;
+    mesh *mesh;
 } terrain;
 
 terrain *generateTerrain(int width, int length, int height, double scaleFactor);

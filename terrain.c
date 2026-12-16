@@ -62,31 +62,49 @@ void randomGradients(terrain *t, vec2 gradients[t->width][t->length]) {
     }
 }
 
-void fillHeightMap(terrain *t, vec2 gradients[t->width][t->length]) {
+void fillHeightMap(terrain *t, vec2 gradients[t->width][t->length], double heightMap[t->width][t->length]) {
     for (int w = 0; w < t->width; w++) {
         for (int l = 0; l < t->length; l++) {
             vec2 point = (vec2) {(double)w * t->scaleFactor, (double) l *t->scaleFactor};
-            double (*heightGrid)[t->length] = (double (*)[t->length]) t->heightMap;
-            heightGrid[w][l] = perlin(t,gradients,point) * (double) t->height;
+            heightMap[w][l] = perlin(t,gradients,point) * (double) t->height;
             //printf("%f\n", heightGrid[w][l]);
         }
     }
 }
 
-void createMesh(terrain *t) {
-    double (*heightGrid)[t->length] = (double (*)[t->length]) t->heightMap;
+void createMesh(terrain *t, double heightMap[t->width][t->length], mesh *m) {
+    m->size = ((t->width - 1) * (t->length - 1)) * 2;
+    tri *tris = malloc(sizeof(tri) * m->size);
+    
+    int i = 0;
+    for (int w = 0; w < t->width - 1; w++) {
+        for (int l = 0; l < t->length - 1; l++) {
+            tri t0 = (tri) {(vec3){w,heightMap[w][l],l},(vec3){w+1,heightMap[w+1][l],l},(vec3){w+1,heightMap[w+1][l+1],l+1}};
+            tri t1 = (tri) {(vec3){w,heightMap[w][l],l},(vec3){w,heightMap[w][l+1],l+1},(vec3){w+1,heightMap[w+1][l+1],l+1}};
+            tris[i] = t0;
+            tris[i+1] = t1;
+            i+=2;
+        }
+    }
+    
+    m->tris = tris;
+    t->mesh = m;
 }
 
 
 terrain *generateTerrain(int width, int length, int height, double scaleFactor) {
     terrain *t = malloc(sizeof(terrain));
-    double *heightMap = (double*) malloc(sizeof(double)* width * length);
-    *t = (terrain) {width,length,height,scaleFactor,heightMap};
+    // = (double*) malloc(sizeof(double)* width * length);
+    
+    mesh *mesh = malloc(sizeof(mesh));
+    
+    *t = (terrain) {width,length,height,scaleFactor,mesh};
 
+    double heightMap[width][length];
     vec2 (*gradients)[length] = malloc(sizeof(vec2) * width * length);
     randomGradients(t, gradients);
-    fillHeightMap(t, gradients);
-    createMesh(t);
+    fillHeightMap(t, gradients, heightMap);
+    createMesh(t, heightMap, mesh);
     free(gradients);
     
     return t;
@@ -94,6 +112,6 @@ terrain *generateTerrain(int width, int length, int height, double scaleFactor) 
 
 
 void freeTerrain(terrain *t) {
-    free(t->heightMap);
+    free(t->mesh);
     free(t);
 }

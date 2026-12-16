@@ -25,10 +25,15 @@ vec3 project(vec3 point, camera *cam) {
 }
 
 
-void drawTriangle(SDL_Renderer *r, vec3 p0, vec3 p1, vec3 p2) {
-    SDL_RenderDrawLineF(r, p0.x, p0.y, p1.x, p1.y);
-    SDL_RenderDrawLineF(r, p1.x, p1.y, p2.x, p2.y);
-    SDL_RenderDrawLineF(r, p2.x, p2.y, p0.x, p0.y);
+void drawTriangle(SDL_Renderer *r, tri t) {
+    
+    SDL_RenderDrawLineF(r, t.p0.x, t.p0.y, t.p1.x, t.p1.y);
+    SDL_RenderDrawLineF(r, t.p1.x, t.p1.y, t.p2.x, t.p2.y);
+    SDL_RenderDrawLineF(r, t.p2.x, t.p2.y, t.p0.x, t.p0.y);
+}
+
+bool behindCamera(tri t) {
+    return (t.p0.z <= 0 || t.p1.z <= 0 || t.p2.z <= 0);
 }
 
 
@@ -40,18 +45,14 @@ void render(camera *cam, terrain *t, SDL_Renderer *r) {
 
     //int divideFactor = t->width;
 
-    for (int w = 0; w < t->width; w+= 1) {
-        for (int l = 0; l < t->length; l+= 1) {
-            double (*heightGrid)[t->length] = (double (*)[t->length]) t->heightMap;
-            vec3 point = (vec3) {(double) w, heightGrid[w][l], (double) l};
-            vec3 proj = project(point, cam);
-            
-            if (proj.z > 0) SDL_RenderDrawPointF(r,proj.x, proj.y);
-        }
+    mesh *m = t->mesh;
+
+    for (int i = 0; i < m->size; i++) {
+        tri t = m->tris[i];
+        tri proj = (tri) {project(t.p0, cam),project(t.p1, cam),project(t.p2, cam)};
+        
+        if (!behindCamera(proj)) drawTriangle(r,proj);
     }
-
-
-
 
 
     SDL_RenderPresent(r);
@@ -80,8 +81,17 @@ void init(display d, SDL_Window **w, SDL_Renderer **r) {
 
 }
 
-void processInput(double deltaTime, camera *cam, terrain *t) {
+void processInput(double deltaTime, camera *cam, terrain *t, bool *run) {
+    
+    SDL_Event event;
+    while (SDL_PollEvent(&event)) {
+        if (event.type == SDL_QUIT) *run = false;
+    }
+    
+    
     const Uint8 *keyState = SDL_GetKeyboardState(0);
+
+    if (keyState[SDL_SCANCODE_ESCAPE]) *run = false;
 
     if (keyState[SDL_SCANCODE_W]) {
         cam->pos.z += deltaTime * 20;
@@ -123,14 +133,6 @@ void processInput(double deltaTime, camera *cam, terrain *t) {
         cam->ori.x += deltaTime * 0.5f;
     }
 
-    if (keyState[SDL_SCANCODE_SPACE]) {
-        
-        
-        free(t->heightMap);
-        t = generateTerrain(255,255,50,0.01f);
-    }
-
-
 }
 
 void startRenderer(display d, camera *cam, terrain *t) {
@@ -149,13 +151,8 @@ void startRenderer(display d, camera *cam, terrain *t) {
         
         double deltaTime = (SDL_GetTicks() - ticksCount) / 1000.0f;
         ticksCount = SDL_GetTicks();
-        
-        SDL_Event event;
-        while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) run = false;
-        }
 
-        processInput(deltaTime, cam, t);
+        processInput(deltaTime, cam, t, &run);
         render(cam, t, renderer);
 
     }
