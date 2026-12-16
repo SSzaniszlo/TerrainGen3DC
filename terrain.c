@@ -66,7 +66,9 @@ void fillHeightMap(terrain *t, vec2 gradients[t->width][t->length], double heigh
     for (int w = 0; w < t->width; w++) {
         for (int l = 0; l < t->length; l++) {
             vec2 point = (vec2) {(double)w * t->scaleFactor, (double) l *t->scaleFactor};
-            heightMap[w][l] = perlin(t,gradients,point) * (double) t->height;
+            double h = perlin(t,gradients,point) * (double) t->height;
+            //if (h <= t->height / 2) h = t->height / 2;
+            heightMap[w][l] = h;
             //printf("%f\n", heightGrid[w][l]);
         }
     }
@@ -79,7 +81,7 @@ void createMesh(terrain *t, double heightMap[t->width][t->length], mesh *m) {
     int i = 0;
     for (int w = 0; w < t->width - 1; w++) {
         for (int l = 0; l < t->length - 1; l++) {
-            tri t0 = (tri) {(vec3){w,heightMap[w][l],l},(vec3){w+1,heightMap[w+1][l],l},(vec3){w+1,heightMap[w+1][l+1],l+1}};
+            tri t0 = (tri) {(vec3){w,heightMap[w][l],l},(vec3){w+1,heightMap[w+1][l+1],l+1},(vec3){w+1,heightMap[w+1][l],l}};
             tri t1 = (tri) {(vec3){w,heightMap[w][l],l},(vec3){w,heightMap[w][l+1],l+1},(vec3){w+1,heightMap[w+1][l+1],l+1}};
             tris[i] = t0;
             tris[i+1] = t1;
