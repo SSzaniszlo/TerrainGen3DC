@@ -11,6 +11,7 @@ typedef struct vec2 {
 
 typedef struct tri {
     vec3 p0,p1,p2;
+    vec3 normal;
 } tri;
 
 typedef struct mesh {

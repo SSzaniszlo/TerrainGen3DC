@@ -60,7 +60,6 @@ void render(camera *cam, terrain *terrain, SDL_Renderer *r) {
 
 
     mesh *m = terrain->mesh;
-
     tri triangles[m->size];
     int n = 0;
     for (int i = 0; i < m->size; i++) {
@@ -69,6 +68,7 @@ void render(camera *cam, terrain *terrain, SDL_Renderer *r) {
         
         if (!behindCamera(proj)) {
     
+            proj.normal = normal(t);
             triangles[n] = proj;
             n++;
 
@@ -82,13 +82,12 @@ void render(camera *cam, terrain *terrain, SDL_Renderer *r) {
     for (int i = 0; i < n; i++) {
         
         tri proj = triangles[i];
-        vec3 n = normal(proj);
+        vec3 n = proj.normal;
 
         float colourF = ((n.y*255) / sqrt((n.x*n.x + n.y*n.y + n.z*n.z))) + 0.5f;
         if (colourF < 0.0f) colourF = 0.0f;
         if (colourF > 255.0f) colourF = 255.0f;
         Uint8 colour = (Uint8) floor(colourF);
-
 
         vertices[vertexCount]   = (SDL_Vertex) {(SDL_FPoint){proj.p0.x, proj.p0.y}, (SDL_Color){colour,colour,colour,255}};
         vertices[vertexCount+1] = (SDL_Vertex) {(SDL_FPoint){proj.p1.x, proj.p1.y},(SDL_Color){colour,colour,colour,255}};
@@ -193,7 +192,7 @@ void startRenderer(display d, camera *cam, terrain *t) {
     bool run = true;
     while (run) {
 
-        printf("Cam pos: %f %f %f Orientation: %f %f %f\n", cam->pos.x,cam->pos.y,cam->pos.z, cam->ori.x,cam->ori.y,cam->ori.z);
+        //printf("Cam pos: %f %f %f Orientation: %f %f %f\n", cam->pos.x,cam->pos.y,cam->pos.z, cam->ori.x,cam->ori.y,cam->ori.z);
         
         while (!SDL_TICKS_PASSED(SDL_GetTicks(), ticksCount + 16));
         
