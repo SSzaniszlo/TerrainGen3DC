@@ -25,13 +25,6 @@ vec3 project(vec3 point, camera *cam) {
 }
 
 
-vec3 normal(tri t) {
-    vec3 u = (vec3){t.p1.x - t.p0.x, t.p1.y - t.p0.y, t.p1.z- t.p0.z};
-    vec3 v = (vec3){t.p2.x - t.p0.x, t.p2.y - t.p0.y, t.p2.z- t.p0.z};
-
-    return(vec3){(u.y*v.z - u.z*v.y),(u.z*v.x - u.x*v.z),(u.x*v.y - u.y*v.x)};
-}
-
 bool behindCamera(tri t) {
     return (t.p0.z <= 0 || t.p1.z <= 0 || t.p2.z <= 0);
 }
@@ -51,12 +44,11 @@ int compZValue(const void *a, const void *b) {
     return 0;
 }
 
-void render(camera *cam, terrain *terrain, SDL_Renderer *r) {
+void render(camera *cam, terrain *terrain, SDL_Renderer *r, SDL_Vertex *vertices) {
     SDL_SetRenderDrawColor(r,0,0,0,0xff);
     SDL_RenderClear(r);
 
     SDL_SetRenderDrawColor(r,0xff,0xff,0xff,0xff);
-
 
 
     mesh *m = terrain->mesh;
@@ -64,20 +56,17 @@ void render(camera *cam, terrain *terrain, SDL_Renderer *r) {
     int n = 0;
     for (int i = 0; i < m->size; i++) {
         tri t = m->tris[i];
-        tri proj = (tri) {project(t.p0, cam),project(t.p1, cam),project(t.p2, cam)};
+        tri proj = (tri) {project(t.p0, cam),project(t.p1, cam),project(t.p2, cam), t.normal};
         
+
         if (!behindCamera(proj)) {
-    
-            proj.normal = normal(t);
             triangles[n] = proj;
             n++;
 
         }
     }
 
-
     qsort(triangles, n, sizeof(tri), compZValue);
-    SDL_Vertex *vertices = malloc(sizeof(SDL_Vertex) * m->size * 3);
     int vertexCount = 0;
     for (int i = 0; i < n; i++) {
         
@@ -89,15 +78,14 @@ void render(camera *cam, terrain *terrain, SDL_Renderer *r) {
         if (colourF > 255.0f) colourF = 255.0f;
         Uint8 colour = (Uint8) floor(colourF);
 
-        vertices[vertexCount]   = (SDL_Vertex) {(SDL_FPoint){proj.p0.x, proj.p0.y}, (SDL_Color){colour,colour,colour,255}};
-        vertices[vertexCount+1] = (SDL_Vertex) {(SDL_FPoint){proj.p1.x, proj.p1.y},(SDL_Color){colour,colour,colour,255}};
-        vertices[vertexCount+2] = (SDL_Vertex) {(SDL_FPoint){proj.p2.x, proj.p2.y}, (SDL_Color){colour,colour,colour,255}};
+        vertices[vertexCount]   = (SDL_Vertex) {(SDL_FPoint){proj.p0.x, proj.p0.y}, (SDL_Color){colour,colour,colour,0xff}};
+        vertices[vertexCount+1] = (SDL_Vertex) {(SDL_FPoint){proj.p1.x, proj.p1.y},(SDL_Color){colour,colour,colour,0xff}};
+        vertices[vertexCount+2] = (SDL_Vertex) {(SDL_FPoint){proj.p2.x, proj.p2.y}, (SDL_Color){colour,colour,colour,0xff}};
         vertexCount+=3;
     }
 
     
     SDL_RenderGeometry(r,NULL,vertices,vertexCount,NULL,0);
-    free(vertices);
     SDL_RenderPresent(r);
 }
 
@@ -137,31 +125,31 @@ void processInput(double deltaTime, camera *cam, terrain *t, bool *run) {
     if (keyState[SDL_SCANCODE_ESCAPE]) *run = false;
 
     if (keyState[SDL_SCANCODE_W]) {
-        cam->pos.z += (deltaTime * 20) * cos(cam->ori.y);
-        cam->pos.x += (deltaTime * 20) * sin(cam->ori.y);
+        cam->velocity.z += (deltaTime * 20) * cos(cam->ori.y);
+        cam->velocity.x += (deltaTime * 20) * sin(cam->ori.y);
     }
 
     if (keyState[SDL_SCANCODE_A]) {
-        cam->pos.z -= (deltaTime * 20) * cos(cam->ori.y + M_PI_2);
-        cam->pos.x -= (deltaTime * 20) * sin(cam->ori.y + M_PI_2);
+        cam->velocity.z -= (deltaTime * 20) * cos(cam->ori.y + M_PI_2);
+        cam->velocity.x -= (deltaTime * 20) * sin(cam->ori.y + M_PI_2);
     }
 
     if (keyState[SDL_SCANCODE_D]) {
-        cam->pos.z += (deltaTime * 20) * cos(cam->ori.y + M_PI_2);
-        cam->pos.x += (deltaTime * 20) * sin(cam->ori.y + M_PI_2);
+        cam->velocity.z += (deltaTime * 20) * cos(cam->ori.y + M_PI_2);
+        cam->velocity.x += (deltaTime * 20) * sin(cam->ori.y + M_PI_2);
     }
 
     if (keyState[SDL_SCANCODE_S]) {
-        cam->pos.z -= (deltaTime * 20) * cos(cam->ori.y);
-        cam->pos.x -= (deltaTime * 20) * sin(cam->ori.y);
+        cam->velocity.z -= (deltaTime * 20) * cos(cam->ori.y);
+        cam->velocity.x -= (deltaTime * 20) * sin(cam->ori.y);
     }
 
     if (keyState[SDL_SCANCODE_Q]) {
-        cam->pos.y += deltaTime * 20;
+        cam->velocity.y += deltaTime * 20;
     }
 
     if (keyState[SDL_SCANCODE_Z]) {
-        cam->pos.y -= deltaTime * 20;
+        cam->velocity.y -= deltaTime * 20;
     }
 
     if (keyState[SDL_SCANCODE_RIGHT]) {
@@ -180,6 +168,14 @@ void processInput(double deltaTime, camera *cam, terrain *t, bool *run) {
         cam->ori.x += deltaTime * 0.5f;
     }
 
+    cam->pos.x += cam->velocity.x * deltaTime;
+    cam->pos.y += cam->velocity.y * deltaTime;
+    cam->pos.z += cam->velocity.z * deltaTime;
+
+
+    if (fabs(cam->velocity.x) > 0.5f) cam->velocity.x -= (10 * deltaTime * copysign(1,cam->velocity.x)); else cam->velocity.x = 0;
+    if (fabs(cam->velocity.y) > 0.5f) cam->velocity.y -= (10 * deltaTime * copysign(1,cam->velocity.y)); else cam->velocity.y = 0;
+    if (fabs(cam->velocity.z) > 0.5f) cam->velocity.z -= (10 * deltaTime * copysign(1,cam->velocity.z)); else cam->velocity.z = 0;
 }
 
 void startRenderer(display d, camera *cam, terrain *t) {
@@ -190,9 +186,10 @@ void startRenderer(display d, camera *cam, terrain *t) {
     init(d, &window, &renderer);
     double ticksCount = 0.0f;
     bool run = true;
+    SDL_Vertex *vertices = malloc(sizeof(SDL_Vertex) * t->mesh->size * 3);
     while (run) {
 
-        //printf("Cam pos: %f %f %f Orientation: %f %f %f\n", cam->pos.x,cam->pos.y,cam->pos.z, cam->ori.x,cam->ori.y,cam->ori.z);
+        //printf("Cam pos: %f %f %f Orientation: %f %f %f Velocity %f %f %f\n", cam->pos.x,cam->pos.y,cam->pos.z, cam->ori.x,cam->ori.y,cam->ori.z,cam->velocity.x,cam->velocity.y,cam->velocity.z);
         
         while (!SDL_TICKS_PASSED(SDL_GetTicks(), ticksCount + 16));
         
@@ -200,9 +197,11 @@ void startRenderer(display d, camera *cam, terrain *t) {
         ticksCount = SDL_GetTicks();
 
         processInput(deltaTime, cam, t, &run);
-        render(cam, t, renderer);
+        render(cam, t, renderer, vertices);
 
     }
+
+    free(vertices);
 
 
 }

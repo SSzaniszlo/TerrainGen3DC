@@ -6,6 +6,7 @@ typedef struct camera {
     vec3 pos;
     vec3 ori;
     vec3 surfacePos;
+    vec3 velocity;
 } camera;
 
 typedef struct display {

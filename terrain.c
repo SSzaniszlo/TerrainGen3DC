@@ -52,6 +52,13 @@ double perlin(terrain *t, vec2 gradients[t->width][t->length], vec2 point) {
 
 }
 
+vec3 normal(tri t) {
+    vec3 u = (vec3){t.p1.x - t.p0.x, t.p1.y - t.p0.y, t.p1.z- t.p0.z};
+    vec3 v = (vec3){t.p2.x - t.p0.x, t.p2.y - t.p0.y, t.p2.z- t.p0.z};
+
+    return(vec3){(u.y*v.z - u.z*v.y),(u.z*v.x - u.x*v.z),(u.x*v.y - u.y*v.x)};
+}
+
 
 void randomGradients(terrain *t, vec2 gradients[t->width][t->length]) {
     for (int w = 0; w < t->width; w++) {
@@ -79,10 +86,14 @@ void createMesh(terrain *t, double heightMap[t->width][t->length], mesh *m) {
     tri *tris = malloc(sizeof(tri) * m->size);
     
     int i = 0;
-    for (int w = 0; w < t->width - 1; w++) {
-        for (int l = 0; l < t->length - 1; l++) {
+    for (int w = 0; w < t->width - 1; w+= 1) {
+        for (int l = 0; l < t->length - 1; l+= 1) {
             tri t0 = (tri) {(vec3){w,heightMap[w][l],l},(vec3){w+1,heightMap[w+1][l+1],l+1},(vec3){w+1,heightMap[w+1][l],l}};
             tri t1 = (tri) {(vec3){w,heightMap[w][l],l},(vec3){w,heightMap[w][l+1],l+1},(vec3){w+1,heightMap[w+1][l+1],l+1}};
+
+            t0.normal = normal(t0);
+            t1.normal = normal(t1);
+
             tris[i] = t0;
             tris[i+1] = t1;
             i+=2;
